@@ -24,7 +24,6 @@ add_library(cds STATIC ${LIBCDS_SRC})
 # Rutas de include de libcds
 target_include_directories(cds PUBLIC
         ${CMAKE_SOURCE_DIR}/libcds/include
-        ${CMAKE_SOURCE_DIR}/libcds/build-aux
 )
 
 # ==== EJECUTABLE hausdorff ====
@@ -36,6 +35,17 @@ add_executable(hausdorff
         utils.cpp
         ryu-kamata.cpp
         main.cpp
+        K2tree/HausdorffNutanon.h
+        K2tree/HausdorffHDK3.h
+        K2tree/HausdorffNaive.h
+        K2tree/HausdorffRomero.h
+        K2tree/HausdorffTaha.h
+        K2tree/HausdorffNutanon.cpp
+        K2tree/HausdorffNaive.cpp
+        K2tree/HausdorffTaha.cpp
+        K2tree/HausdorffHDK3.cpp
+        K2tree/HausdorffRomero.cpp
+        K2tree/common.h
 )
 
 # Vincula tu ejecutable con la librería cds

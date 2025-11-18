@@ -60,25 +60,11 @@ MREP2 * createK2tree(string dataset1, int elevate, uint numberOfNodes);
 void destroyK2tree(MREP2 * rep);
 MREP2 * loadK2treeFromFile( const char *filename);
 int saveK2treeToFile(MREP2 *snapshot, const char *filename) ;
-
-
-/* AGREGADOS POR FERNANDO SANTOLAYA PARA EXPERIMENTOS */
-double symetricNutanon(MREP2 *A, MREP2 *B);
-double symetricNutanon2(MREP2 *A, MREP2 *B);
-double hausdorffDistHDK3MaxHeapv2(MREP2 * A, MREP2 * B);
-double symmetricHausdorffDistance2D(MREP2 *A, MREP2 *B);
-double naiveHDD( std::vector<Point>& p1,  std::vector<Point>& p2);
-double hausdorffDistTaha2( vector<Point> &A,  vector<Point> &B);
-double symHausdorffDistTaha2(vector<Point> &Er, vector<Point> &Br);
-extern int heapMaxElements;
-extern int exitHeapElements;
-
-int getHeapMaxElements();
-int getHeapExitElements();
-
+long int firstChild(MREP2 *mrep, long int x);
+bool esCero(MREP2 *mrep, long int x);
 std::vector<Point> extractPointK2tree(MREP2 *J, int nelementos);
 Point* extractPointK2tree2(MREP2 *J, int nelementos);
-
+int isLeaf(MREP2 *mrep, long int index);
 size_t sizeMREP2(MREP2 * rep);
 
 
