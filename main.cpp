@@ -8,15 +8,13 @@
 #include <K2tree/HausdorffHDK3.h>
 #include <K2tree/HausdorffNaive.h>
 #include <K2tree/HausdorffNutanon.h>
-//#include <K2tree/HausdorffTaha.h>
-#include <K2tree/HausdorffRomero.h>
 #include <BitSequence.h>
 #include "ryu-kamata.h"
 #include "Util/TimeMesure.h"
 #include "Util/utils.h"
 #include "Util/MemoryMeasure.h"
-
 using namespace std;
+
 unsigned int nextPowerOfTwo(unsigned int n) {
     if (n == 0) return 1;
     n--;
@@ -160,14 +158,14 @@ void imprimeResultados(Stats &resultados) {
     fflush(stdout);
 }
 
-void K2TMAXHEAPv2(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
+void HDK3(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
     Cronometer *crono = cCronometer();
     double time = 0.0;
     start_clock(crono);
-    auto haussCompleto = std::max(hausdorffDistHDK3MaxHeapv2(snapsp, snapsp2),
-                                  hausdorffDistHDK3MaxHeapv2(snapsp2, snapsp));
+    auto haussCompleto = std::max(callerDirect_HDK3(snapsp, snapsp2),
+                                  callerDirect_HDK3(snapsp2, snapsp));
     time = (double) (stop_clock(crono) * 1000000.0);
-    resultados.algoritmo = "K2T-MXHEAPv2";
+    resultados.algoritmo = "K2T-HDK3";
     resultados.hauss_distance = haussCompleto;
     resultados.queryTime = time;
     resultados.queryTimeWall = wallTime(crono) * 1000000.0;
@@ -180,8 +178,26 @@ void K2TMAXHEAPv2(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
     resultados.mxheap = getHeapMaxElementsHDK();
     imprimeResultados(resultados);
 }
-
-
+void HDK395(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
+    Cronometer *crono = cCronometer();
+    double time = 0.0;
+    start_clock(crono);
+    auto haussCompleto = std::max(callerDirect_HDK3_95(snapsp, snapsp2),
+                                  callerDirect_HDK3_95(snapsp2, snapsp));
+    time = (double) (stop_clock(crono) * 1000000.0);
+    resultados.algoritmo = "K2T-HDK395";
+    resultados.hauss_distance = haussCompleto;
+    resultados.queryTime = time;
+    resultados.queryTimeWall = wallTime(crono) * 1000000.0;
+    resultados.storage = sizeMREP2(snapsp) + sizeMREP2(snapsp2);
+    resultados.hauss_distance = haussCompleto;
+    resultados.lambda = 0;
+    resultados.peakRealMem = getResidentMemory();
+    resultados.peakVirtMem = getVirtualMemory();
+    resultados.exit_heap = getHeapExitElementsHDK();
+    resultados.mxheap = getHeapMaxElementsHDK();
+    imprimeResultados(resultados);
+}
 void NUTANON(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
     Cronometer *crono = cCronometer();
     double time = 0.0;
@@ -201,7 +217,7 @@ void NUTANON(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
     resultados.mxheap = 0;
     imprimeResultados(resultados);
 }
-void NUTANON2(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
+void NUTANOND(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
     Cronometer *crono = cCronometer();
     double time = 0.0;
     start_clock(crono);
@@ -218,25 +234,6 @@ void NUTANON2(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
     resultados.peakVirtMem = getVirtualMemory();
     resultados.exit_heap = 0;
     resultados.mxheap = 0;
-    imprimeResultados(resultados);
-}
-void K2TMAXHEAPv3(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
-    Cronometer *crono = cCronometer();
-    double time = 0.0;
-    start_clock(crono);
-    auto haussCompleto = symmetricHausdorffDistance2D(snapsp, snapsp2);
-    time = (double) (stop_clock(crono) * 1000000.0);
-    resultados.algoritmo = "symHD";
-    resultados.hauss_distance = haussCompleto;
-    resultados.queryTime = time;
-    resultados.queryTimeWall = wallTime(crono) * 1000000.0;
-    resultados.storage = sizeMREP2(snapsp) + sizeMREP2(snapsp2);
-    resultados.hauss_distance = haussCompleto;
-    resultados.lambda = 0;
-    resultados.peakRealMem = getResidentMemory();
-    resultados.peakVirtMem = getVirtualMemory();
-    resultados.exit_heap = getHeapExitElementsR();
-    resultados.mxheap = getHeapMaxElementsR();
     imprimeResultados(resultados);
 }
 void KAMATA(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados, int cantPuntosSet1, int cantPuntosSet2) {
@@ -264,29 +261,42 @@ void KAMATA(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados, int cantPuntosSet1
     resultados.peakVirtMem = getVirtualMemory();
     imprimeResultados(resultados);
 }
-void NAIVE(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados, int cantPuntosSet1, int cantPuntosSet2) {
+void NUTANONDIR95(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
     Cronometer *crono = cCronometer();
-    double extrTime = 0.0;
-    start_clock(crono);
-    auto dataset1 = extractPointK2tree(snapsp, cantPuntosSet1);
-    auto dataset2 = extractPointK2tree(snapsp2, cantPuntosSet2);
-    extrTime = (double) (stop_clock(crono) * 1000000.0);
-
     double time = 0.0;
     start_clock(crono);
-    auto haussCompleto = naiveHDD(dataset1, dataset2);
+    auto haussCompleto = std::max(directNutanon95(snapsp, snapsp2),directNutanon95(snapsp2, snapsp));
     time = (double) (stop_clock(crono) * 1000000.0);
-
-    resultados.algoritmo = "K2T-NAIVE";
+    resultados.algoritmo = "K2T-NUTANON95-d";
+    resultados.hauss_distance = haussCompleto;
     resultados.queryTime = time;
     resultados.queryTimeWall = wallTime(crono) * 1000000.0;
-    resultados.extractTime = extrTime;
-    resultados.storage = (((sizeof(int) * 2) * cantPuntosSet1) + ((sizeof(int) * 2) * cantPuntosSet2)) + (
-                             sizeof(double) * cantPuntosSet1 + sizeof(double) * cantPuntosSet2);
+    resultados.storage = sizeMREP2(snapsp) + sizeMREP2(snapsp2);
     resultados.hauss_distance = haussCompleto;
-    resultados.lambda = 3;
+    resultados.lambda = 0;
     resultados.peakRealMem = getResidentMemory();
     resultados.peakVirtMem = getVirtualMemory();
+    resultados.exit_heap = 0;
+    resultados.mxheap = 0;
+    imprimeResultados(resultados);
+}
+void SYMNUTANON95(MREP2 *snapsp, MREP2 *snapsp2, Stats &resultados) {
+    Cronometer *crono = cCronometer();
+    double time = 0.0;
+    start_clock(crono);
+    auto haussCompleto = symetricNutanon3_95(snapsp, snapsp2);
+    time = (double) (stop_clock(crono) * 1000000.0);
+    resultados.algoritmo = "K2T-NUTANON95";
+    resultados.hauss_distance = haussCompleto;
+    resultados.queryTime = time;
+    resultados.queryTimeWall = wallTime(crono) * 1000000.0;
+    resultados.storage = sizeMREP2(snapsp) + sizeMREP2(snapsp2);
+    resultados.hauss_distance = haussCompleto;
+    resultados.lambda = 0;
+    resultados.peakRealMem = getResidentMemory();
+    resultados.peakVirtMem = getVirtualMemory();
+    resultados.exit_heap = 0;
+    resultados.mxheap = 0;
     imprimeResultados(resultados);
 }
 
@@ -313,31 +323,40 @@ void ejecutaExperimentos(const std::string &dataset1, const std::string &dataset
     resultados.buildTime = buildTime;
 
     // Ejecución del experimento según el tipo especificado
+    //TODAS LAS OPERACIONES SON SIMETRICAS. OSEA DE A -> B y de B->A.
     switch (experimento) {
         case 1:
             KAMATA(snapsp, snapsp2, resultados, cantPuntosSet1, cantPuntosSet2);
             break;
-        case 2:
-            K2TMAXHEAPv2(snapsp, snapsp2, resultados);
+        case 2://ultima version de fdo.dominguez
+            HDK3(snapsp, snapsp2, resultados);
             break;
         case 3: //EL NUEVO simetrico
             NUTANON(snapsp, snapsp2, resultados);
             break;
         case 4: //EL NUEVO, pero directo..
-            NUTANON2(snapsp, snapsp2, resultados);
+            NUTANOND(snapsp, snapsp2, resultados);
+            break;
+        case 5:
+            NUTANONDIR95(snapsp, snapsp2, resultados);
+            break;
+        case 6:
+            SYMNUTANON95(snapsp, snapsp2, resultados);
+            break;
+        case 7:
+            HDK395(snapsp, snapsp2, resultados);
             break;
         default:
             std::cerr << "Experimento desconocido." << std::endl;
             return;
     }
-
     // Liberar recursos
     destroyK2tree(snapsp); // Asegúrate de implementar esta función
     destroyK2tree(snapsp2); // Asegúrate de implementar esta función
     resultados.reset();
 }
 
-void test (const std::string &dataset1, const std::string &dataset2) {
+void testSimetricos (const std::string &dataset1, const std::string &dataset2) {
     Cronometer *crono = cCronometer();
     double time = 0.0;
 
@@ -370,16 +389,16 @@ void test (const std::string &dataset1, const std::string &dataset2) {
     auto nutanon4 = std::max(directNutanon(snapsp, snapsp2),directNutanon(snapsp2, snapsp));
     time = (double) (stop_clock(crono) * 1000000.0);
     std::cout <<"DIRECT NUTANON MAX((A->B),(B->A)) = " << nutanon4 << " Time: " << time << std::endl;
-/*
+
     time=0.0;
     start_clock(crono);
     auto kamata = symKamata(dataset11, dataset22, 3);
     time = (double) (stop_clock(crono) * 1000000.0);
     std::cout <<"Hausdorff distance KAMATA = " << kamata << " Time: " << time << std::endl;
-*/
+
     time=0.0;
     start_clock(crono);
-    auto k2treev2 = std::max(hausdorffDistHDK3MaxHeapv2(snapsp, snapsp2),hausdorffDistHDK3MaxHeapv2(snapsp2, snapsp));
+    auto k2treev2 = std::max(callerDirect_HDK3(snapsp, snapsp2),callerDirect_HDK3(snapsp2, snapsp));
     time = (double) (stop_clock(crono) * 1000000.0);
     std::cout <<"Hausdorff distance K2TREE V2= " << k2treev2 << " Time: " << time <<std::endl;
    // std::cout << "HALF HAUSDORFF A->B: " << hausdorffDistHDK3MaxHeapv2(snapsp, snapsp2)<<endl;
@@ -399,7 +418,50 @@ void test (const std::string &dataset1, const std::string &dataset2) {
     destroyK2tree(snapsp); // Asegúrate de implementar esta función
     destroyK2tree(snapsp2); // Asegúrate de implementar esta función
 }
+void test95 (const std::string &dataset1, const std::string &dataset2) {
+    Cronometer *crono = cCronometer();
+    double time = 0.0;
 
+    int cantPuntosSet1 = cuentaPuntos(dataset1);
+    int cantPuntosSet2 = cuentaPuntos(dataset2);
+
+    // Aquí leerías el Snapshot desde el archivo
+    std::string finalFilename1 = extractFilename(dataset1) + ".kt";
+    std::string finalFilename2 = extractFilename(dataset2) + ".kt";
+
+    MREP2 *snapsp = loadK2treeFromFile(finalFilename1.c_str());
+    MREP2 *snapsp2 = loadK2treeFromFile(finalFilename2.c_str());
+
+    auto dataset11 = extractPointK2tree(snapsp, cantPuntosSet1);
+    auto dataset22 = extractPointK2tree(snapsp2, cantPuntosSet2);
+
+    cout <<"cantidad de puntos del set1: "<< dataset11.size() << endl;
+    cout <<"cantidad de puntos del set2: "<< dataset22.size() << endl;
+
+    time=0.0;
+    start_clock(crono);
+    auto nutanon4 = std::max(directNutanon95(snapsp, snapsp2),directNutanon95(snapsp2, snapsp));
+    time = (double) (stop_clock(crono) * 1000000.0);
+    std::cout <<"SYM-DIRECT NUTANON 95 = " << nutanon4 << " Time: " << time << std::endl;
+
+    time=0.0;
+    start_clock(crono);
+    auto nutanonsimetrico95 = symetricNutanon3_95(snapsp, snapsp2);
+    time = (double) (stop_clock(crono) * 1000000.0);
+    std::cout <<"SIMETRIC NUTANON 95 = " << nutanonsimetrico95 << " Time: " << time << std::endl;
+
+    time=0.0;
+    start_clock(crono);
+    auto nutanon6 = std::max(callerDirect_HDK3_95(snapsp, snapsp2),callerDirect_HDK3_95(snapsp2, snapsp));
+    time = (double) (stop_clock(crono) * 1000000.0);
+    std::cout <<"SYM-DIRECT HDK3 95 = " << nutanon6 << " Time: " << time << std::endl;
+
+    std::cout<<"-------------------------------------------"<<std::endl;
+
+    // Liberar recursos
+    destroyK2tree(snapsp); // Asegúrate de implementar esta función
+    destroyK2tree(snapsp2); // Asegúrate de implementar esta función
+}
 void construirEstructura(const std::string &dataset1, const std::string &dataset2) {
     MREP2 *snapsp = nullptr;
     MREP2 *snapsp2 = nullptr;
@@ -433,9 +495,10 @@ void construirEstructura(const std::string &dataset1, const std::string &dataset
     saveK2treeToFile(snapsp2, snap2filename.c_str());
 }
 
+
 int main(int argc, char **argv) {
     if (argc < 4) {
-        printf("%s <PATH DATASETS> <EXPERIMENTO> <CONSTRUIR (1/0)>\n", argv[0]);
+        printf("%s <PATH DATASETS> <EXPERIMENTO> <1 CONSTRUIR, 2 EXPERIMENTOS, 3 TEST SIMETRICOS , 4 TEST DIRECTOS\n", argv[0]);
         printf("EXPERIMENTO: 1 (KAMATA), 2 (K2T MX HEAP V2), 3 (K2T NUTANON)\n");
         return -1;
     }
@@ -458,7 +521,10 @@ int main(int argc, char **argv) {
             ejecutaExperimentos(dataset1, dataset2, experimentoSeleccionado);
             break;
         case 3:
-            test(dataset1, dataset2);
+            testSimetricos(dataset1, dataset2);
+            break;
+        case 4:
+            test95(dataset1, dataset2);
             break;
     }
 

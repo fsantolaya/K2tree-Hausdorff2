@@ -29,6 +29,12 @@ struct ExposedPQ : public std::priority_queue<T, Container, Compare> {
 
 struct cuadrante {
     uint32_t x1, x2, y1, y2;
+    bool operator==(const cuadrante& other) const {
+        return x1 == other.x1 &&
+               x2 == other.x2 &&
+               y1 == other.y1 &&
+               y2 == other.y2;
+    }
 };
 struct cuadrante2 {
     uint32_t x, y;
@@ -138,4 +144,7 @@ double symetricNutanon(MREP2 *A, MREP2 *B);
 double symetricNutanon2(MREP2 *A, MREP2 *B);
 double symetricNutanon3(MREP2 *A, MREP2 *B);
 double directNutanon(MREP2 *A, MREP2 *B);
+double directNutanon95(MREP2 *A, MREP2 *B);
+double symetricNutanon3_95(MREP2 *A, MREP2 *B);
+
 #endif //HAUSDORFFNUTAV2_H

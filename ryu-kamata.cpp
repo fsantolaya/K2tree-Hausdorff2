@@ -85,7 +85,7 @@ std::vector<Point> rulingOut(const std::vector<Point> &S, const std::vector<doub
     return Sro;
 }
 
-pair<double, vector<double>> directedHD(const vector<Point> &A, const vector<Point> &B, vector<double> &U, vector<double> &V) {
+double directedHD(const vector<Point> &A, const vector<Point> &B, vector<double> &U, vector<double> &V) {
     double cmax = 0;
     int isp = B.size() / 2;
 
@@ -97,6 +97,11 @@ pair<double, vector<double>> directedHD(const vector<Point> &A, const vector<Poi
         double dist2 = numeric_limits<double>::max();
 
         for (int y = isp - 1, z = isp; y > 0 || z < B.size(); y--, z++) {
+          /*  if (y < 0) {
+                std::cout << "ERROR: y NEGATIVO EN KAMATA: y=" << y
+                          << ", z=" << z
+                          << ", Bsize=" << B.size() << "\n";
+            }*/
             if (y >= 0) {
                 dist1 = distanceKm(Aro[x], B[y]);
                 if (dist1 < V[y]) {
@@ -120,17 +125,85 @@ pair<double, vector<double>> directedHD(const vector<Point> &A, const vector<Poi
             cmax = cmin;
         }
     }
-    return {cmax, V}; // Return cmax and updated V
+    return cmax; // Return cmax and updated V
 }
 
-double directHausdorff(const vector<Point> &A, const vector<Point> &B, int lambda){
+// Cambia la firma para devolver solo cmax (opcional) o deja pair si no quieres refactorizar.
+// Aquí devuelvo double (cmax) y uso V por referencia.
+/*
+double directedHD(const vector<Point> &A, const vector<Point> &B, vector<double> &U, vector<double> &V) {
+    double cmax = 0;
+    const int n = (int)B.size();
+    int isp = n / 2;
+
+    vector<Point> Aro = rulingOut(A, U, cmax); // Perform ruling-out step
+
+    for (int x = 0; x < (int)Aro.size(); x++) {
+        double cmin = numeric_limits<double>::max();
+        // initialize distances as large
+        double dist1 = numeric_limits<double>::max();
+        double dist2 = numeric_limits<double>::max();
+
+        int y = isp - 1;
+        int z = isp;
+
+        // Mientras haya al menos un lado válido
+        while ((y >= 0) || (z < n)) {
+            // calcular y si y está en rango
+            if (y < 0) {
+                std::cout << "ERROR: y NEGATIVO EN KAMATA: y=" << y
+                          << ", z=" << z
+                          << ", Bsize=" << B.size() << "\n";
+            }
+            if (y >= 0) {
+                dist1 = distanceKm(Aro[x], B[y]);
+                if (dist1 < V[y]) V[y] = dist1;
+            } else {
+                dist1 = numeric_limits<double>::max();
+            }
+
+            // calcular z si z está en rango
+            if (z < n) {
+                dist2 = distanceKm(Aro[x], B[z]);
+                if (dist2 < V[z]) V[z] = dist2;
+            } else {
+                dist2 = numeric_limits<double>::max();
+            }
+
+            cmin = min({cmin, dist1, dist2});
+
+            if (cmin <= cmax) {
+                // Elegir isp válido: preferir índice que realmente esté en rango
+                if (dist1 < dist2) {
+                    if (y >= 0) isp = y;
+                    else isp = min(n - 1, z); // si y no es válido, usar z (asegurar rango)
+                } else {
+                    if (z < n) isp = z;
+                    else isp = max(0, y); // si z no es válido, usar y
+                }
+                break;
+            }
+
+            // Mover punteros solo si estaban en rango (evitamos que y siga bajando indefinidamente)
+            if (y >= 0) --y;
+            if (z < n) ++z;
+        } // end while
+
+        // actualizar cmax
+        if (cmin > cmax) cmax = cmin;
+    } // end for x
+
+    return cmax;
+}*/
+
+double directKamata(const vector<Point> &A, const vector<Point> &B, int lambda){
     double cmax = 0;
     std::vector<double> U(A.size(), numeric_limits<double>::infinity()); //lista de minimos temporales de A
     std::vector<double> V(B.size(), numeric_limits<double>::infinity()); //lista de minimos temporales de B
     tmdc(A, B, U, V, cmax, lambda);
 
     auto A_B = directedHD(A, B, U, V);
-    return A_B.first;
+    return A_B;
 }
 
 double symKamata(const vector<Point> &A, const vector<Point> &B, int lambda) {
@@ -141,7 +214,7 @@ double symKamata(const vector<Point> &A, const vector<Point> &B, int lambda) {
     tmdc(A, B, U, V, cmax, lambda);
 
     auto A_B = directedHD(A, B, U, V);
-    auto B_A = directedHD(B, A, U, A_B.second);
+    auto B_A = directedHD(B, A, U, V);
 
-    return  max(A_B.first, B_A.first);
+    return  max(A_B, B_A);
 }

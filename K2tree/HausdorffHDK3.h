@@ -14,7 +14,9 @@ struct maxHeapComparatorHD {
     }
 };
 
-double hausdorffDistHDK3MaxHeapv2(MREP2 * A, MREP2 * B);
+double callerDirect_HDK3(MREP2 * A, MREP2 * B);
+double callerDirect_HDK3_95(MREP2 * A, MREP2 * B);
+
 /* AGREGADOS POR FERNANDO SANTOLAYA PARA EXPERIMENTOS */
 
 int getHeapMaxElementsHDK();

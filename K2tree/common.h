@@ -7,6 +7,13 @@
 #include <queue>
 #include <limits>
 
+/*
+ * param n: tamaño del dataset
+ * param k: el porcentaje a descartar. ejemplo 5, para 5%,.
+ */
+inline uint32_t calculaDescartados(uint32_t n, int k) {
+    return static_cast<uint32_t>(std::ceil((k/100.0) * n));
+}
 
 typedef struct sArea {
     uint32_t x1, x2, y1, y2;
@@ -70,6 +77,7 @@ inline SpatialArea getSubArea(SpatialArea a, int i) {
     }
     return resp;
 }
+/*
 inline double maxDistSinSqrt(Point p, SpatialArea a) {
     // Usamos el tipo de dato de las coordenadas para las restas
     // y luego std::abs para obtener el valor absoluto correcto.
@@ -98,6 +106,17 @@ inline double maxDistSinSqrt(Point p, SpatialArea a) {
     // El casting a double ANTES de la multiplicación es correcto y necesario
     // para evitar el overflow en el cálculo del cuadrado.
     return ((double)dx * dx) + ((double)dy * dy);
+} */
+inline double maxDistSinSqrt(Point &p, const SpatialArea &a) {
+    double dx = std::max(
+        std::abs((double)p.getX() - (double)a.x1),
+        std::abs((double)p.getX() - (double)a.x2)
+    );
+    double dy = std::max(
+        std::abs((double)p.getY() - (double)a.y1),
+        std::abs((double)p.getY() - (double)a.y2)
+    );
+    return dx * dx + dy * dy;
 }
 inline double minDistSinSqrt(Point p, SpatialArea a) {
     uint64_t x = p.getX();
@@ -134,7 +153,7 @@ inline double minDistSinSqrt(Point p, SpatialArea a) {
 }
 
 /*Funcion que calcula la mayor distancia entre areas*/
-inline double maxDistAreas(SpatialArea s, SpatialArea b) {
+/*inline double maxDistAreas(SpatialArea s, SpatialArea b) {
     Point p;
     double d, d2, d3, d4;
     //Esto debemos optimizarlo
@@ -164,6 +183,17 @@ inline double maxDistAreas(SpatialArea s, SpatialArea b) {
         d = d4;
     }
     return d;
+}*/
+inline double maxDistAreas(const SpatialArea &s, const SpatialArea &b) {
+    double dx = std::max(
+        std::abs((double)s.x1 - (double)b.x2),
+        std::abs((double)s.x2 - (double)b.x1)
+    );
+    double dy = std::max(
+        std::abs((double)s.y1 - (double)b.y2),
+        std::abs((double)s.y2 - (double)b.y1)
+    );
+    return dx * dx + dy * dy;
 }
 inline void nnMax(MREP2 *rep, Point q, double &max) {
     priority_queue<ElementQueue, std::vector<ElementQueue>, minHeapComparator> pQueue;
@@ -217,7 +247,7 @@ inline void nnMax(MREP2 *rep, Point q, double &max) {
         }
     }
     max = c;
-    //cout << "CMAX: " << sqrt(max) << endl;
+   // cout << "MAX en nnmax: " << max<< endl;
 }
 
 #endif //COMMON_H

@@ -12,5 +12,6 @@
 using namespace std;
 
 double naiveHDD( std::vector<Point>& p1,  std::vector<Point>& p2);
-
+double hd95( std::vector<Point>& p1,  std::vector<Point>& p2);
+double directedHD95( std::vector<Point>& p1,  std::vector<Point>& p2);
 #endif //HAUSDORFFNAIVE_H

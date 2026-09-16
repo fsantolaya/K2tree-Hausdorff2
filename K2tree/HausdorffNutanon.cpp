@@ -5,11 +5,11 @@
 #include "HausdorffNutanon.h"
 #include "K2tree.h"
 #include <limits>
+#include <unordered_set>
+#include <common.h>
 
 using namespace std;
-uint32_t calcularAncho(uint8_t level, uint32_t n) {
-    return n / (uint32_t) 1 << level;
-}
+
 
 // Distancia mínima al cuadrado entre dos MBR (sin sqrt)
 double minMinDist2(const cuadrante &a, const cuadrante &b) {
@@ -29,13 +29,17 @@ double minMinDist2(const cuadrante &a, const cuadrante &b) {
 }
 // Distancia máxima al cuadrado entre dos MBR (sin sqrt)
 double maxMaxDist2(const cuadrante &a, const cuadrante &b) {
-    uint64_t dx = std::max(std::abs((long) a.x1 - (long) b.x2),
-                       std::abs((long) a.x2 - (long) b.x1));
-    uint64_t dy = std::max(std::abs((long) a.y1 - (long) b.y2),
-                       std::abs((long) a.y2 - (long) b.y1));
-
-    return ((double)dx * dx + (double)dy * dy);
+    double dx = std::max(
+        std::abs((double)a.x1 - (double)b.x2),
+        std::abs((double)a.x2 - (double)b.x1)
+    );
+    double dy = std::max(
+        std::abs((double)a.y1 - (double)b.y2),
+        std::abs((double)a.y2 - (double)b.y1)
+    );
+    return dx * dx + dy * dy;
 }
+
 void expandM(NutaNode &M, MaxPQ &pq, MinPQ &sp, MREP2 *A, MREP2 *B) {
         MREP2 *tree = M.isA ? A : B; // Árbol de M
         long int subTreeIndex = firstChild(tree, M.posInBitmap);
@@ -67,6 +71,7 @@ void expandM(NutaNode &M, MaxPQ &pq, MinPQ &sp, MREP2 *A, MREP2 *B) {
             }
         }
 }
+
 void expandM2(NutaNode &M, MaxPQ &pq, MinPQ &sp, MREP2 *A, MREP2 *B) {
     MREP2 *tree = M.isA ? A : B; // Árbol de M
     long int subTreeIndex = firstChild(tree, M.posInBitmap);
@@ -96,6 +101,7 @@ void expandM2(NutaNode &M, MaxPQ &pq, MinPQ &sp, MREP2 *A, MREP2 *B) {
         }
     }
 }
+
 void expandM3(NutaNode &M, MaxPQ &pq, MinPQ &sp, MREP2 *A, MREP2 *B) {
     MREP2 *tree = M.isA ? A : B; // Árbol de M
     long int subTreeIndex = firstChild(tree, M.posInBitmap);
@@ -116,8 +122,6 @@ void expandM3(NutaNode &M, MaxPQ &pq, MinPQ &sp, MREP2 *A, MREP2 *B) {
                 double mind = minMinDist2(elem.node.area, child.area);
                 if (mind <= minUB) {
                     elementillos.push_back(MinHeapElement(elem.node, mind));
-                }else {
-                    break;
                 }
             }
             std::make_heap(elementillos.begin(), elementillos.end(), MinComparatorNuta{});
@@ -132,10 +136,8 @@ void expandS(NutaNode &nodeM, MaxPQ &pq, MinPQ &sp, double upperBound, MREP2 *A,
 
     MinHeapElement minElem = sp.top();
     sp.pop();
-
     MREP2 *tree = minElem.node.isA ? A : B;
     long int subTreeIndex = firstChild(tree, minElem.node.posInBitmap);
-
     double minUB = upperBound;
 
     for (int i = 0; i < K * K; ++i) {
@@ -145,15 +147,14 @@ void expandS(NutaNode &nodeM, MaxPQ &pq, MinPQ &sp, double upperBound, MREP2 *A,
             child.area = getSubArea(minElem.node.area, i);
             child.isA = minElem.node.isA;
             child.posInBitmap = subTreeIndex + i;
-
-            double lb = minMinDist2(nodeM.area, child.area);
-            sp.push(MinHeapElement(child, lb));
-
             double ubT = maxMaxDist2(nodeM.area, child.area);
             minUB = std::min(minUB, ubT);
+            double lb = minMinDist2(nodeM.area, child.area);
+            if (lb <= minUB) {
+                sp.push(MinHeapElement(child, lb));
+            }
         }
     }
-
     // Actualizamos PQ con el mismo nodo M, pero con nuevo UB y heap
     pq.push(pqElement(nodeM, minUB, sp));
 }
@@ -459,6 +460,8 @@ double directNutanon(MREP2 *A, MREP2 *B) {
 
         if (isPoint(elemento.node, A, B) && isPoint(minElem.node, A, B)) {
             return sqrt(elemento.upperBound);
+           //cout << sqrt(elemento.upperBound)<< endl;
+           // continue;
         }
 
         unsigned int hm = getHeight(elemento.node, A, B);
@@ -474,3 +477,167 @@ double directNutanon(MREP2 *A, MREP2 *B) {
     return 0; //tecnicamente no debiera caer aquí...
 
 }
+
+double directNutanon95(MREP2 *A, MREP2 *B) {
+    uint32_t descartar = calculaDescartados(A->numberOfEdges,5);
+   // cout << "Descartar Nutanon: " << descartar << endl;
+
+    uint32_t max = pow(K, A->maxLevel + 1) - 1;
+    //esto esta bien calculado. va del 0 a N-1, siendo N el tamaño de la matriz.
+    uint32_t max2 = pow(K, B->maxLevel + 1) - 1;
+    //esto esta bien calculado. va del 0 a N-1, siendo N el tamaño de la matriz.
+
+    cuadrante Ra = {0, max, 0, max};
+    cuadrante Rb = {0, max2, 0, max2};
+
+    NutaNode sNA, sNB;
+
+    sNA.level = -1;
+    sNA.area = Ra;
+    sNA.isA = true;
+    sNA.posInBitmap = -1;
+
+    sNB.level = -1;
+    sNB.area = Rb;
+    sNB.isA = false;
+    sNB.posInBitmap = -1;
+
+    double lb = minMinDist2(Ra, Rb); //lowerbound
+    double ub = maxMaxDist2(Ra, Rb); //upperbound
+
+    //minHeap
+    MinPQ spAtoB;
+    MinHeapElement e(sNB, lb);
+    spAtoB.push(e);
+
+    //maxHeap
+    MaxPQ pq;
+    pqElement aux1(sNA, ub, spAtoB);
+    pq.push(aux1);
+
+    while (!pq.empty()) {
+        pqElement elemento = pq.top();
+        pq.pop();
+        if (elemento.sp.empty()) continue;
+        MinHeapElement minElem = elemento.sp.top();
+        if (isPoint(elemento.node, A, B) && isPoint(minElem.node, A, B)) {
+            descartar --;
+            if (descartar == 0) {
+                return sqrt(elemento.upperBound);
+            }
+            continue;
+        }
+
+        unsigned int hm = getHeight(elemento.node, A, B);
+        unsigned int hs = getHeight(minElem.node, A, B);
+
+        if (hm > hs) {
+            expandM3(elemento.node, pq, elemento.sp, A, B); // sp copiada
+        } else {
+            expandS(elemento.node, pq, elemento.sp, elemento.upperBound, A, B);
+        }
+    }
+
+    return 0; //tecnicamente no debiera caer aquí...
+
+}
+
+double symetricNutanon3_95(MREP2 *A, MREP2 *B) {
+
+    uint32_t descartarA = calculaDescartados(A->numberOfEdges, 5);
+    uint32_t descartarB = calculaDescartados(B->numberOfEdges, 5);
+
+    double respuestaA = -1;
+    double respuestaB = -1;
+    uint32_t max = pow(K, A->maxLevel + 1) - 1;
+    //esto esta bien calculado. va del 0 a N-1, siendo N el tamaño de la matriz.
+    uint32_t max2 = pow(K, B->maxLevel + 1) - 1;
+    //esto esta bien calculado. va del 0 a N-1, siendo N el tamaño de la matriz.
+
+    cuadrante Ra = {0, max, 0, max};
+    cuadrante Rb = {0, max2, 0, max2};
+
+    NutaNode sNA, sNB;
+
+    sNA.level = -1;
+    sNA.area = Ra;
+    sNA.isA = true;
+    sNA.posInBitmap = -1;
+
+    sNB.level = -1;
+    sNB.area = Rb;
+    sNB.isA = false;
+    sNB.posInBitmap = -1;
+
+    double lb = minMinDist2(Ra, Rb); //lowerbound
+    double ub = maxMaxDist2(Ra, Rb); //upperbound
+
+    //minHeap
+    MinPQ spAtoB;
+    MinPQ spBtoA;
+
+    MinHeapElement e(sNB, lb);
+    MinHeapElement z(sNA, lb);
+
+    spAtoB.push(e);
+    spBtoA.push(z);
+
+    //maxHeap
+    MaxPQ pq;
+    pqElement aux1(sNA, ub, spAtoB);
+    pqElement aux2(sNB, ub, spBtoA);
+
+    pq.push(aux1);
+    pq.push(aux2);
+
+    while (!pq.empty()) {
+        pqElement elemento = pq.top();
+        pq.pop();
+        //validatePQElement(elemento);
+
+        if (elemento.sp.empty()) continue;
+
+        MinHeapElement minElem = elemento.sp.top();
+
+        if (isPoint(elemento.node, A, B) && isPoint(minElem.node, A, B)) {
+
+            if (elemento.node.isA && descartarA > 0) {
+                descartarA--;
+            }else {
+                if (descartarB > 0) {
+                    descartarB--;
+                }
+            }
+            if (respuestaA==-1 && descartarA == 0) {
+                respuestaA = elemento.upperBound;
+            }
+            if (respuestaB==-1 && descartarB == 0) {
+                respuestaB = elemento.upperBound;
+            }
+
+            if (descartarA == 0  &&  descartarB == 0) {
+                return sqrt(std::max(respuestaA, respuestaB));
+            }
+
+            continue;
+        }
+        if (respuestaA !=-1 && elemento.node.isA) {
+            continue;
+        }
+        if (respuestaB !=-1 && !elemento.node.isA) {
+            continue;
+        }
+
+        unsigned int hm = getHeight(elemento.node, A, B);
+        unsigned int hs = getHeight(minElem.node, A, B);
+
+        if (hm > hs) {
+            expandM3(elemento.node, pq, elemento.sp, A, B); // sp copiada
+        } else {
+            expandS(elemento.node, pq, elemento.sp, elemento.upperBound, A, B);
+        }
+    }
+
+    return 0; //tecnicamente no debiera caer aquí...
+}
+

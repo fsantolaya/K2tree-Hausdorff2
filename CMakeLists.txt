@@ -38,13 +38,11 @@ add_executable(hausdorff
         K2tree/HausdorffNutanon.h
         K2tree/HausdorffHDK3.h
         K2tree/HausdorffNaive.h
-        K2tree/HausdorffRomero.h
         K2tree/HausdorffTaha.h
         K2tree/HausdorffNutanon.cpp
         K2tree/HausdorffNaive.cpp
         K2tree/HausdorffTaha.cpp
         K2tree/HausdorffHDK3.cpp
-        K2tree/HausdorffRomero.cpp
         K2tree/common.h
 )
 
